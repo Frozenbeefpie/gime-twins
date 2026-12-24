@@ -1,6 +1,6 @@
 # GIME Twins: behaviour of the 1986 and 1987 chips
 
-(C) 2026 Luc Dion, CC BY 4.0 - version 0.1.1, December 23, 2026
+(C) 2026 Luc Dion, CC BY 4.0 - version 0.1.2, December 24, 2026
 
 **Confidence**
 
@@ -103,7 +103,7 @@ R7 is deduced from photos and leaves misses: it gives 207 of 253 rows. In the C 
 | M1 | With `$FF90` bit 6 = 1, `$FFA0`-`$FFA7` (task 0) or `$FFA8`-`$FFAF` (task 1, `$FF91` bit 0) select the 8K block. With 0, blocks `$38`-`$3F` are used. | C |
 | M2 | With `$FF90` bit 3 = 1, `$FE00`-`$FEFF` is always in block `$3F`. | C |
 | M3 | A new mapping applies from the next instruction fetch. | B |
-| M4 | On the 1986, unused registers read `$00`. On the 1987, they return what is left on the data bus. | B |
+| M4 | Unused and write-only registers return what is left on the data bus, on both chips. On a real 1986 the leftover can fade before the read and give `$00`, depending on the instruction and on what is plugged in. | B |
 
 ROM selection and the I/O page are left to the machine around the GIME.
 

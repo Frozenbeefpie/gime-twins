@@ -136,7 +136,7 @@ uint8_t gime_read(gime_t *g, uint16_t addr, uint8_t open_bus) {
     }
     if (addr >= 0xFFA0 && addr <= 0xFFAF) return (uint8_t)(g->mmu[addr & 15] | (open_bus & 0xC0));  /* ? bits 7-6 */
     if (addr >= 0xFFB0 && addr <= 0xFFBF) return (uint8_t)(g->pal[addr & 15] | (open_bus & 0xC0));  /* ? bits 7-6 */
-    return g->rev == GIME_1986 ? 0 : open_bus;
+    return open_bus;
 }
 uint32_t gime_map(const gime_t *g, uint16_t addr) {
     int block = 0x38 | addr >> 13;
