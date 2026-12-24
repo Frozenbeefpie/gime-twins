@@ -1,6 +1,6 @@
 # GIME Twins: behaviour of the 1986 and 1987 chips
 
-(C) 2026 Luc Dion, CC BY 4.0 - version 0.1, December 23, 2026
+(C) 2026 Luc Dion, CC BY 4.0 - version 0.1.1, December 23, 2026
 
 **Confidence**
 
@@ -60,6 +60,7 @@ FS and VBORD change at the same place in the line. The model calls it position 0
 | F3 | HS falls this many cycles before position 0: 1987, 17 in every mode; 1986, 20 in 320/640-dot modes and 40/80 columns, 28 in 256/512-dot modes, 32/64 columns and CoCo 1/2 text. | A |
 | F4 | In 16-colour graphics, subtract 1 for 64 or 80 bytes per row and 2 for 32 or 40 bytes, on both chips. | A |
 | F5 | The picture starts when the line count reaches the start line of the *current* setting. It ends at the end line of the current setting. If a line is missed, the state doesn't change. | A |
+| F6 | If 50 Hz is turned off after line 262, the frame ends at the next line *n* where *n* - 2 has all the bits of 261 set: turned off during line 280, it ends after 281 lines; during line 313, after 319. | C |
 
 | `$FF99` bits 6-5 | 60 Hz: start, end | 50 Hz: start, end |
 |---|---|---|
@@ -68,7 +69,7 @@ FS and VBORD change at the same place in the line. The model calls it position 0
 | 10 | never | never |
 | 11 (225 lines) | 26, 251 | 53, 278 |
 
-*Not explained:* the 1987 sometimes gives 313 lines at 50 Hz. *Not measured:* a change of the 50 Hz bit close to the end of the frame.
+*Not explained:* the 1987 sometimes gives 313 lines at 50 Hz. *Not measured:* F6. It was read from the 1986 die by the [gime-die](https://github.com/brazilofmux/gime-die) project; the model assumes it for the 1987 too. If the bit changes on a line that already fits the rule, the exact moment is not known.
 
 ## 4. Screen start
 

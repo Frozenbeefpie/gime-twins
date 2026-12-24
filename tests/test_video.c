@@ -179,6 +179,16 @@ static void test_pulses(void) {         /* 19 screens of a real 1986: $FF99 take
     printf("1986 row width pulses, one bit changes: at once %d, with the rule %d of %d\n", sum[0][0], sum[0][1], n[0]);
     printf("1986 row width pulses, two or three bits: at once %d, with the rule %d of %d\n", sum[1][0], sum[1][1], n[1]);
 }
+static void test_late_60hz(void) {      /* SPEC 3, F6: 50 Hz turned off during line n. Read from the 1986 die, NOT measured */
+    static const int want[][2] = { { 100, 263 }, { 261, 263 }, { 280, 281 }, { 313, 319 } }; int ok = 0, ends = 0;
+    for (int n = 1; n < 314; n++) {
+        gime_t g; setup(&g, GIME_1986, 0x4C, 0x88, 0x1E); while (g.line != n) gime_tick(&g);
+        run(&g, 100); gime_write(&g, 0xFF98, 0x80); int len = n; long t = 0;
+        do { gime_tick(&g); if (!g.pos) len++; } while (!g.fs && ++t < 600L * GIME_TICKS_PER_LINE);
+        ends += g.fs; for (int i = 0; i < 4; i++) if (want[i][0] == n) ok += len == want[i][1];
+    }
+    printf("Not measured, from the 1986 die: 50 Hz turned off late, %d of 4 frame lengths, %d of 313 frames end\n", ok, ends);
+}
 int main(int argc, char **argv) {
     dir = argc > 1 ? argv[1] : "tests/data"; int r;
 #define BOTH(t, fn) for (r = 0; r < 2; r++) fn(r); block(t)
@@ -193,5 +203,5 @@ int main(int argc, char **argv) {
     BOTH("Row address, all widths, faults of each chip", test_rows);
     test_spears(); block("Independent 1987 machine (D. Spears)");
     printf("VIDEO AND INTERRUPTS: %d of %d checks\n", good, total);
-    test_pulses(); return 0;
+    test_pulses(); test_late_60hz(); return 0;
 }

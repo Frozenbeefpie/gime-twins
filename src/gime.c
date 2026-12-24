@@ -79,9 +79,14 @@ static const int16_t end_line  [2][4] = { { 235, 240, -1, 251 }, { 262, 267, -1,
 
 static void latch_start(gime_t *g) { g->start = (uint32_t)(R(g, 13) << 11 | R(g, 14) << 3); }
 
+/* The chip ends a frame on any count that has ALL the bits of 261 (60 Hz) or 312 (50 Hz), not on that count only. It matters
+   when 50 Hz is turned off late in a frame. Its count is 2 behind g->line. Read from the 1986 die by the gime-die project;
+   not measured, and assumed for the 1987 (SPEC 3, F6). */
+static int last_line(int line, int hz50) { int n = hz50 ? 312 : 261; return line > 2 && ((line - 2) & n) == n; }
+
 static void new_line(gime_t *g) {
     int hz50 = R(g, 8) >> 3 & 1, lpf = R(g, 9) >> 5 & 3;
-    if (++g->line == (hz50 ? 314 : 263)) { g->line = 0; g->fs = 1; g->fs_low = 1; }
+    if (last_line(++g->line, hz50)) { g->line = 0; g->fs = 1; g->fs_low = 1; }
     if (g->line == 4 && g->fs_low) {
         g->fs_low = 0;
         if (g->rev == GIME_1987) latch_start(g);

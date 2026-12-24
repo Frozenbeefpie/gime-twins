@@ -19,6 +19,10 @@ Z001 F N400 TSTD | W15:FF95=90 W20:FF94=01 W27:FF92=20 R32:FF92 R170+k:FF92 | 19
 
 The times were counted from the instructions of the test program. Two cases of report V0.5 are left out because they use an extra sequence that isn't converted yet.
 
+## Not measured
+
+The last line printed by `test_video` checks rule F6 (50 Hz turned off late in a frame) against the logic read from the 1986 die, not against a real machine. It is not counted in the results.
+
 ## What was adjusted
 
 A few constants link the time of the test programs to the time of the chip. The same values serve both chips and every case:

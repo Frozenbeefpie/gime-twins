@@ -1,6 +1,6 @@
 # Third-party material
 
-The functions `pending_bits`, `toggle` and `gime_row_next` in `src/gime.c` contain a C translation of equations from `gime_vrow.v`, `gime_vsel.v` and `gime87_vrow.v` in the [gime-die](https://github.com/brazilofmux/gime-die) project, used under this license:
+The functions `pending_bits`, `toggle` and `gime_row_next` in `src/gime.c` contain a C translation of equations from `gime_vrow.v`, `gime_vsel.v` and `gime87_vrow.v` in the [gime-die](https://github.com/brazilofmux/gime-die) project. The end of frame rule in `last_line` comes from `gime_vcount.v` in the same project. They are used under this license:
 
 MIT License
 

@@ -1,7 +1,7 @@
 {
   "title": "GIME Twins: a reference model of the Tandy GIME (TCC1014), 1986 and 1987",
   "upload_type": "software",
-  "description": "<p>A specification and an executable C model of both versions of the Tandy Color Computer 3 GIME chip (TCC1014), 1986 and 1987, for emulators and FPGA work. The tests replay measurements made on real machines: timer, interrupts, frame timing, screen start and row addresses. Version 0.1 is incomplete and open to contributions.</p>",
+  "description": "<p>A specification and an executable C model of both versions of the Tandy Color Computer 3 GIME chip (TCC1014), 1986 and 1987, for emulators and FPGA work. The tests replay measurements made on real machines: timer, interrupts, frame timing, screen start and row addresses. Version 0.1.1 is incomplete and open to contributions.</p>",
   "creators": [
     {
       "name": "Dion, Luc"

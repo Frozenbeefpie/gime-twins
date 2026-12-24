@@ -2,7 +2,7 @@
 
 ### Two chips, one model, checked against real CoCo 3s
 
-**Luc Dion** - version 0.1, December 23, 2026 - (C) 2026 Luc Dion
+**Luc Dion** - version 0.1.1, December 23, 2026 - (C) 2026 Luc Dion
 
 Tandy made two versions of the CoCo 3's GIME chip (TCC1014), in 1986 and 1987. They look alike, but they don't behave alike. This is a first reference model of both, for any emulator and for FPGA work. It has two parts:
 
@@ -13,7 +13,7 @@ Tandy made two versions of the CoCo 3's GIME chip (TCC1014), in 1986 and 1987. T
 
 It is not complete or perfect. It is a base to correct and extend, and **contributions are welcome**: see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-## Results of version 0.1
+## Results of version 0.1.1
 
 | Compared with real 1986 and 1987 machines | Match |
 |---|---|
@@ -55,7 +55,7 @@ if (gime_irq(&g)) { /* IRQ is requested */ }
 
 When an event and an access fall at the same time, run the tick first. The model favours clarity over speed. An emulator can keep its own faster code and use the model only to check it.
 
-## What is in version 0.1
+## What is in version 0.1.1
 
 | Block | Rules in `SPEC.md` | In the C model |
 |---|---|---|
@@ -69,6 +69,11 @@ When an event and an access fall at the same time, run the tick first. The model
 | CoCo 1/2 modes | in gime-measurements | not yet |
 | CPU speed switch | in gime-measurements | not yet |
 | Pins: E, Q, RAS, CAS, bus delays | not measured | no |
+
+## Changes
+
+- **0.1.1**: when 50 Hz was turned off late in a frame, the model never ended that frame. The rule now comes from the 1986 die (`SPEC.md`, F6). It is not measured yet. Found and explained by the gime-die project, with thanks. The results above are the same as in 0.1.
+- **0.1**: first version.
 
 ## Sources
 
