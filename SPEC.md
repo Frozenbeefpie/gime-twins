@@ -1,0 +1,111 @@
+# GIME Twins: behaviour of the 1986 and 1987 chips
+
+(C) 2026 Luc Dion, CC BY 4.0 - version 0.1, December 23, 2026
+
+**Confidence**
+
+- **A**: tested cycle by cycle or line by line on real 1986 and 1987 chips, and replayed by the tests of this repository.
+- **B**: measured on both chips, but coarser, on fewer cases, or not replayed here.
+- **C**: deduced or taken from common documentation. Please check it.
+
+**Units.** A fast CPU cycle (1.79 MHz) is 559 ns, a slow one is 1118 ns. A line is 114 fast cycles. "Clock" in section 1 means one count of the timer. At the same instant, chip events come before CPU accesses.
+
+## 1. Timer
+
+State: a 12-bit register (`$FF94` bits 3-0, `$FF95`), a 12-bit counter, a *stopped* state, and a *pending* bit. Pending means that the next clock loads the counter instead of counting.
+
+| # | Rule | Conf. |
+|---|---|---|
+| T1 | The clock is the falling edge of HS if `$FF91` bit 5 = 0, a 279 ns pulse if it is 1. Changing the bit doesn't restart the timer. | A |
+| T2 | Writing `$FF95` changes the register only. | A |
+| T3 | Writing `$FF94` changes the register and, if the 12 bits are not zero, copies them into the counter at once. On the 1987 this also clears *pending*. On the 1986 it doesn't. | A |
+| T4 | At each clock: if *pending*, load the counter and clear *pending*. Otherwise, if the counter is not zero, subtract 1. Otherwise the timer expires. | A |
+| T5 | On expiry the flag is set. The 1987 reloads at once: period N+1. The 1986 sets *pending*: period N+2. | A |
+| T6 | If the register is zero when the timer expires, it stops. Its output stays active and *pending* is set. | A |
+| T7 | A stopped timer whose register becomes non-zero through `$FF95` alone starts at the next clock (T4 with *pending*): first expiry after N+2 clocks on both chips. | A |
+| T8 | Writing zero to a running timer clears the counter, so it stops at the next clock (T6). On the 1987 with the HS clock it stops at once if the CPU is slow, or if it is fast and the write comes 0 to 8 cycles after HS. | A |
+| T9 | Bits 7-4 of `$FF94` are ignored. | B |
+| T10 | The text blink phase (attribute bit 7) changes at every second expiry. | B |
+
+A 16-bit store to `$FF94` writes the high byte one CPU cycle before the low byte. Together with T3 and T7, this explains why `STD $FF94` gives N+2 on both chips.
+
+*Known miss:* on the 1986, going from the 279 ns clock to HS while the timer runs gives one sample in 180 that the model doesn't reproduce. *Not measured:* writing zero on a 1986 exactly while a reload is pending.
+
+## 2. Interrupts
+
+Sources and bits: timer `$20`, HBORD `$10`, VBORD `$08`, serial `$04`, keyboard `$02`, cartridge `$01`.
+
+| # | Rule | Conf. |
+|---|---|---|
+| I1 | `$FF92` (IRQ) and `$FF93` (FIRQ) have separate enables and separate flags. | B |
+| I2 | A flag is set by the rising edge of (source level AND enable bit). | A |
+| I3 | Reading the register returns the flags and clears them. Writing it keeps flags already set. | B |
+| I4 | IRQ and FIRQ stay requested as long as a flag is set and `$FF90` bit 5 or 4 is 1. Turning that bit off keeps the flags. | B |
+| I5 | VBORD is active outside the picture: with 192 lines at 60 Hz, from line 235 after FS to line 42 of the next frame. | A |
+| I6 | HBORD is active for 55 cycles. It starts 95 (1986) or 94 (1987) cycles after HS falls. Measured in 32-column text only. | A |
+| I7 | Serial: the level is `$FF22` bit 0. | A |
+| I8 | Keyboard: the level is "a key line is low". A key held down gives one flag. | A |
+| I9 | Cartridge: the level follows the CART line. | C |
+
+*For the CPU side:* the 6809 takes an interrupt at the end of the first instruction that finishes at least 2 cycles after the edge. `SYNC` wakes 4 cycles after it (B).
+
+## 3. Line and frame
+
+FS and VBORD change at the same place in the line. The model calls it position 0. It is fixed against the picture, and **HS** moves with the mode.
+
+| # | Rule | Conf. |
+|---|---|---|
+| F1 | A line is 114 fast cycles. A frame is 263 lines at 60 Hz, 314 at 50 Hz (`$FF98` bit 3). | A |
+| F2 | FS is low for lines 0 to 3. | B |
+| F3 | HS falls this many cycles before position 0: 1987, 17 in every mode; 1986, 20 in 320/640-dot modes and 40/80 columns, 28 in 256/512-dot modes, 32/64 columns and CoCo 1/2 text. | A |
+| F4 | In 16-colour graphics, subtract 1 for 64 or 80 bytes per row and 2 for 32 or 40 bytes, on both chips. | A |
+| F5 | The picture starts when the line count reaches the start line of the *current* setting. It ends at the end line of the current setting. If a line is missed, the state doesn't change. | A |
+
+| `$FF99` bits 6-5 | 60 Hz: start, end | 50 Hz: start, end |
+|---|---|---|
+| 00 (192 lines) | 43, 235 | 70, 262 |
+| 01 ("200", 199 or 201 lines) | 41, 240 | 66, 267 |
+| 10 | never | never |
+| 11 (225 lines) | 26, 251 | 53, 278 |
+
+*Not explained:* the 1987 sometimes gives 313 lines at 50 Hz. *Not measured:* a change of the 50 Hz bit close to the end of the frame.
+
+## 4. Screen start
+
+| # | Rule | Conf. |
+|---|---|---|
+| S1 | The start address is `$FF9D` x 2048 + `$FF9E` x 8. | B |
+| S2 | The 1986 takes it at the first picture line. The 1987 takes it when FS rises, on line 4. | A |
+| S3 | `$FF9C` is taken at the first picture line on both chips. | A |
+
+The time of the last write taken fits to the cycle in 3 cases out of 4. `$FF9C` on the 1987 is taken one cycle later than the model says.
+
+## 5. Row addresses
+
+| # | Rule | Conf. |
+|---|---|---|
+| R1 | `$FF99` bits 4-2 give 16, 20, 32, 40, 64, 80, 128 or 160 bytes per row. | B |
+| R2 | The 20-byte setting steps by 16. | B |
+| R3 | 1986: in 40-byte rows, a row whose address bits 7-3 are 11011 is followed by a step of 40 - 256. | B |
+| R4 | 1987: in 32-byte rows, the same pattern is followed by a step of 32 + 256. | A |
+| R5 | Address bits A3-A8 each toggle on their own clock, from the equations of gime-die. A9 and up ripple when A8 falls. | B |
+| R6 | 1986: if a write to `$FF99` in the last part of the line cancels a bit's pending change, that bit toggles once too often. | B |
+| R7 | 1986: `$FF99` bit 2 acts just before bits 3 and 4. From 80 to 40 bytes, the row length passes through 16, then through none. | C |
+| R8 | 1987: one latch point in the line decides the whole step. | B |
+
+R7 is deduced from photos and leaves misses: it gives 207 of 253 rows. In the C model, R6 and R7 are in `gime_row_disturb86()`. The caller decides if the write falls in the zone.
+
+## 6. Memory mapping and reads
+
+| # | Rule | Conf. |
+|---|---|---|
+| M1 | With `$FF90` bit 6 = 1, `$FFA0`-`$FFA7` (task 0) or `$FFA8`-`$FFAF` (task 1, `$FF91` bit 0) select the 8K block. With 0, blocks `$38`-`$3F` are used. | C |
+| M2 | With `$FF90` bit 3 = 1, `$FE00`-`$FEFF` is always in block `$3F`. | C |
+| M3 | A new mapping applies from the next instruction fetch. | B |
+| M4 | On the 1986, unused registers read `$00`. On the 1987, they return what is left on the data bus. | B |
+
+ROM selection and the I/O page are left to the machine around the GIME.
+
+## 7. For an FPGA
+
+These rules describe what a program or the screen can see. A chip that plugs into the GIME's socket also needs what they don't cover: the phases of E and Q (above all when the speed changes), RAS and CAS, the multiplexed addresses, refresh, data bus delays, and the RGB output levels. None of that is measured here.
