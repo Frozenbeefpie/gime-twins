@@ -27,5 +27,6 @@ The last line printed by `test_video` checks rule F6 (50 Hz turned off late in a
 
 A few constants link the time of the test programs to the time of the chip. The same values serve both chips and every case:
 
-- 36 cycles for the position of HS, 50 cycles for HBORD, and 3 cycles for the screen start.
+- 36 cycles for the position of HS (49 in the `GIMEHB` reports), 55 cycles for HBORD, and 3 cycles for the screen start.
+- HBORD is read half a cycle after the count of the read.
 - For the row width pulses, the two ends of the sensitive zone.

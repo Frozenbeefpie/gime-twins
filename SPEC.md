@@ -1,6 +1,6 @@
 # GIME Twins: behaviour of the 1986 and 1987 chips
 
-(C) 2026 Luc Dion, CC BY 4.0 - version 0.1.2, December 24, 2026
+(C) 2026 Luc Dion, CC BY 4.0 - version 0.2, December 25, 2026
 
 **Confidence**
 
@@ -42,7 +42,7 @@ Sources and bits: timer `$20`, HBORD `$10`, VBORD `$08`, serial `$04`, keyboard 
 | I3 | Reading the register returns the flags and clears them. Writing it keeps flags already set. | B |
 | I4 | IRQ and FIRQ stay requested as long as a flag is set and `$FF90` bit 5 or 4 is 1. Turning that bit off keeps the flags. | B |
 | I5 | VBORD is active outside the picture: with 192 lines at 60 Hz, from line 235 after FS to line 42 of the next frame. | A |
-| I6 | HBORD is active for 55 cycles. It starts 95 (1986) or 94 (1987) cycles after HS falls. Measured in 32-column text only. | A |
+| I6 | HBORD starts 95 (1986) or 94 (1987) cycles after HS falls and is active for 50 cycles, in 256/512-dot modes, 32/64 columns and CoCo 1/2 modes. In 320/640-dot modes and 40/80 columns it starts 8 cycles later and is active for 34. | A |
 | I7 | Serial: the level is `$FF22` bit 0. | A |
 | I8 | Keyboard: the level is "a key line is low". A key held down gives one flag. | A |
 | I9 | Cartridge: the level follows the CART line. | C |
@@ -58,7 +58,7 @@ FS and VBORD change at the same place in the line. The model calls it position 0
 | F1 | A line is 114 fast cycles. A frame is 263 lines at 60 Hz, 314 at 50 Hz (`$FF98` bit 3). | A |
 | F2 | FS is low for lines 0 to 3. | B |
 | F3 | HS falls this many cycles before position 0: 1987, 17 in every mode; 1986, 20 in 320/640-dot modes and 40/80 columns, 28 in 256/512-dot modes, 32/64 columns and CoCo 1/2 text. | A |
-| F4 | In 16-colour graphics, subtract 1 for 64 or 80 bytes per row and 2 for 32 or 40 bytes, on both chips. | A |
+| F4 | In graphics, HS comes later when the dots are wide, at any colour depth, on both chips. Subtract 0.5 cycle if a dot is 4 times as wide as in a 640-dot mode, 1.5 if it is 8 times as wide or more, or if the setting asks for more than 640 dots. | A |
 | F5 | The picture starts when the line count reaches the start line of the *current* setting. It ends at the end line of the current setting. If a line is missed, the state doesn't change. | A |
 | F6 | If 50 Hz is turned off after line 262, the frame ends at the next line *n* where *n* - 2 has all the bits of 261 set: turned off during line 280, it ends after 281 lines; during line 313, after 319. | C |
 
@@ -69,7 +69,9 @@ FS and VBORD change at the same place in the line. The model calls it position 0
 | 10 | never | never |
 | 11 (225 lines) | 26, 251 | 53, 278 |
 
-*Not explained:* the 1987 sometimes gives 313 lines at 50 Hz. *Not measured:* F6. It was read from the 1986 die by the [gime-die](https://github.com/brazilofmux/gime-die) project; the model assumes it for the 1987 too. If the bit changes on a line that already fits the rule, the exact moment is not known.
+*About F4:* colour depth 11 counts as 16 colours. The test program reads whole cycles, so 0.5 and 1.5 show up as 1 and 2. The half cycles come from the 1986 and 1987 logic read by the [gime-die](https://github.com/brazilofmux/gime-die) project.
+
+*Not explained:* the 1987 sometimes gives 313 lines at 50 Hz. *Not measured:* F6. It was read from the 1986 die by the gime-die project; the model assumes it for the 1987 too. If the bit changes on a line that already fits the rule, the exact moment is not known.
 
 ## 4. Screen start
 

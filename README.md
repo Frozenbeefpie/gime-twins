@@ -2,7 +2,7 @@
 
 ### Two chips, one model, checked against real CoCo 3s
 
-**Luc Dion** - version 0.1.2, December 24, 2026 - (C) 2026 Luc Dion
+**Luc Dion** - version 0.2, December 25, 2026 - (C) 2026 Luc Dion
 
 Tandy made two versions of the CoCo 3's GIME chip (TCC1014), in 1986 and 1987. They look alike, but they don't behave alike. This is a first reference model of both, for any emulator and for FPGA work. It has two parts:
 
@@ -13,12 +13,13 @@ Tandy made two versions of the CoCo 3's GIME chip (TCC1014), in 1986 and 1987. T
 
 It is not complete or perfect. It is a base to correct and extend, and **contributions are welcome**: see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-## Results of version 0.1.2
+## Results of version 0.2
 
 | Compared with real 1986 and 1987 machines | Match |
 |---|---|
 | Timer: flag seen or not, cycle by cycle, 754 cases | **135,718 of 135,720** samples |
 | VBORD by line, HBORD by cycle | 1072 of 1072 |
+| Start and end of HBORD, position of HS, 41 modes | **410 of 410** |
 | Frame length, first and last lines, position of HS, 60 and 50 Hz | 118 of 118 |
 | Lines per field changed inside the frame | 16 of 16 |
 | Row addresses, all widths, with the fault of each chip | 62 of 62 |
@@ -55,7 +56,7 @@ if (gime_irq(&g)) { /* IRQ is requested */ }
 
 When an event and an access fall at the same time, run the tick first. The model favours clarity over speed. An emulator can keep its own faster code and use the model only to check it.
 
-## What is in version 0.1.2
+## What is in version 0.2
 
 | Block | Rules in `SPEC.md` | In the C model |
 |---|---|---|
@@ -72,6 +73,10 @@ When an event and an access fall at the same time, run the tick first. The model
 
 ## Changes
 
+- **0.2**: two rules corrected after a new test in 41 modes on both real chips.
+  - HBORD is active for 50 cycles, not 55. My first test program added 5. In 40/80 columns and 320/640-dot modes it is 34, and starts 8 cycles later (`SPEC.md`, I6).
+  - The position of HS depends on the width of the dots, not on the number of colours (F4). The old rule was wrong in 16 of the 32 graphics settings.
+  - I found both by comparing this model with the simulation of the two chips published by the gime-die project. Their simulation was right each time.
 - **0.1.2**: reading an unused register gives what is left on the data bus on the 1986 too, not always `$00` (`SPEC.md`, M4). My earlier rule was wrong. The results above are the same as in 0.1.
 - **0.1.1**: when 50 Hz was turned off late in a frame, the model never ended that frame. The rule now comes from the 1986 die (`SPEC.md`, F6). It is not measured yet. Found and explained by the gime-die project, with thanks. The results above are the same as in 0.1.
 - **0.1**: first version.

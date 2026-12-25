@@ -77,6 +77,13 @@ static void test_midframe(int rev) {
     }
     fclose(f);
 }
+/* The CPU wakes on HS, waits i cycles, enables HBORD and reads the flag "gap" cycles later. The origin of i is 55 cycles before HS.
+   The read still sees an edge half a cycle after its count. */
+static int hbord_probe(gime_t *g, int i, int gap) {
+    gime_write(g, 0xFF92, 0); to_hs(g, 1); if (g->pos & 1) gime_tick(g);        /* the CPU starts on a whole cycle */
+    run(g, (i + 114 - 55) * 2); gime_read(g, 0xFF92, 0); gime_write(g, 0xFF92, GIME_HBORD); run(g, gap * 2 + 1);
+    int v = !!(gime_read(g, 0xFF92, 0) & GIME_HBORD); gime_tick(g); return v;
+}
 static void test_levels(int rev) {      /* M18: V2 = one read per line, H2 = one read per cycle */
     FILE *f = data("interrupts/M18", rev); char l[200]; int in = 0; char bits[2][400] = { "", "" };
     while (fgets(l, sizeof l, f)) { if (l[0] == 'V' || l[0] == 'H') in = l[1] == '2' ? 1 + (l[0] == 'H') : 0; else if (in && l[0] >= '0' && l[0] <= '9') strncat(bits[in - 1], l + 4, strcspn(l + 4, "\r\n")); }
@@ -85,10 +92,19 @@ static void test_levels(int rev) {      /* M18: V2 = one read per line, H2 = one
         gime_write(&g, 0xFF92, 0); gime_read(&g, 0xFF92, 0); gime_write(&g, 0xFF92, GIME_VBORD);
         check(!!gime_read(&g, 0xFF92, 0) == bits[0][i] - '0', "%d VBORD line %ld (%ld) %s", rev, i, 0, ""); run(&g, GIME_TICKS_PER_LINE);
     }
-    for (int i = 0; bits[1][i]; i++) {  /* cycle counts of the probe start 50 cycles before HS */
-        gime_write(&g, 0xFF92, 0); to_hs(&g, 1); run(&g, (i + 114 - 50) * 2); gime_read(&g, 0xFF92, 0); gime_write(&g, 0xFF92, GIME_HBORD);
-        check(!!gime_read(&g, 0xFF92, 0) == bits[1][i] - '0', "%d HBORD cycle %ld (%ld) %s", rev, i, 0, "");
+    for (int i = 0; bits[1][i]; i++) check(hbord_probe(&g, i, 5) == bits[1][i] - '0', "%d HBORD cycle %ld (%ld) %s", rev, i, 0, "");
+}
+static void test_hbord(int rev) {       /* GIMEHB, 41 modes: FS after HS, then where HBORD appears and disappears, read 5 and 15 cycles after the write */
+    FILE *f = data("interrupts/GIMEHB", rev); char l[200]; int r90, r98, r99, fs, v[4], n = 0;
+    while (n < 41 && fgets(l, sizeof l, f)) if (sscanf(l, "%2x%2x%2x %d A0 %d %d B0 %d %d", &r90, &r98, &r99, &fs, v, v + 1, v + 2, v + 3) == 8) {
+        gime_t g; setup(&g, rev, r90, r98, r99); n++; to_hs(&g, 1); int d = 0; while (g.pos) { gime_tick(&g); d++; }
+        check(d / 2 + 49 == fs, "%d GIMEHB: HS to FS %ld, real %ld %s", rev, d / 2 + 49, fs, l);         /* the probe adds 49 cycles */
+        for (int k = 0; k < 2; k++) for (int e = 0; e < 2; e++) {
+            int i = e ? v[2 * k] : 0; while (i < 114 && hbord_probe(&g, i, k ? 15 : 5) != !e) i++;
+            check(i == v[2 * k + e], "%d GIMEHB: edge at %ld, real %ld %s", rev, i, v[2 * k + e], l);
+        }
     }
+    fclose(f);
 }
 static void test_serial(int rev) {
     FILE *f = data("interrupts/EI2", rev); char l[200], got[12], want[12], w2[4]; int r, one;
@@ -196,6 +212,7 @@ int main(int argc, char **argv) {
     BOTH("Frame: 15 modes, 60 and 50 Hz", test_m7);
     BOTH("Lines per field changed inside the frame", test_midframe);
     BOTH("VBORD level by line, HBORD level by cycle", test_levels);
+    BOTH("HBORD and position of HS (41 modes)", test_hbord);
     BOTH("Serial interrupt", test_serial);
     BOTH("Keyboard interrupt, key held down", test_key);
     BOTH("Last write taken, $FF9D and $FF9C", test_latch);

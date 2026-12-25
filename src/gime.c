@@ -66,11 +66,12 @@ static void timer_start(gime_t *g) {            /* write to $FF94 */
 /* ------------------------------------------------------------------ line and frame */
 static int is_narrow(const gime_t *g) { return (g->reg[0] & 0x80) || !(g->reg[9] & 0x04); }
 
-static int hs_to_picture(const gime_t *g) {     /* cycles from HS to the place where FS and VBORD change */
-    int d = g->rev == GIME_1987 ? 17 : is_narrow(g) ? 28 : 20;
-    if (!(g->reg[0] & 0x80) && (g->reg[8] & 0x80) && (g->reg[9] & 3) == 2) {    /* 16-colour graphics */
-        int h = g->reg[9] >> 3 & 3;
-        d -= h == 2 ? 1 : h == 1 ? 2 : h == 0 ? 3 : 0;      /* ? h = 0 (16 and 20 bytes) not measured */
+static int hs_to_picture(const gime_t *g) {     /* ticks from HS to the place where FS and VBORD change */
+    int d = g->rev == GIME_1987 ? 34 : is_narrow(g) ? 56 : 40;
+    if (!(g->reg[0] & 0x80) && (g->reg[8] & 0x80)) {        /* graphics: HS comes later with wide dots */
+        int depth = g->reg[9] & 3, w = 2 - (g->reg[9] >> 3 & 3) + (depth == 3 ? 2 : depth);
+        /* the dot is 2^w times as wide as in 640 dots; w = -1: 1024 or 1280 dots, no such dot, acts like the widest */
+        d -= w == 2 ? 1 : w > 2 || w < 0 ? 3 : 0;
     }
     return d;
 }
@@ -100,15 +101,15 @@ static void new_line(gime_t *g) {
     if (g->line == end_line[hz50][lpf] && g->picture) { g->picture = 0; set_level(g, GIME_VBORD, 1); }
 }
 void gime_tick(gime_t *g) {
-    int hs_at = GIME_TICKS_PER_LINE - hs_to_picture(g) * GIME_TICKS_PER_CYCLE;
-    int hb = g->rev == GIME_1987 ? 94 : 95;     /* cycles from HS to the start of HBORD, active for 55 */
+    int hs_at = GIME_TICKS_PER_LINE - hs_to_picture(g), narrow = is_narrow(g);
+    int hb = (g->rev == GIME_1987 ? 94 : 95) + (narrow ? 0 : 8);    /* cycles from HS to the start of HBORD */
     g->hs = g->fs = 0;
     if (++g->pos == GIME_TICKS_PER_LINE) { g->pos = 0; new_line(g); }
     g->since_hs++;
     if (g->pos == hs_at) { g->hs = 1; g->since_hs = 0; }
     int t = (g->since_hs + GIME_TICKS_PER_LINE - hb * GIME_TICKS_PER_CYCLE) % GIME_TICKS_PER_LINE;
-    if (t == 0) set_level(g, GIME_HBORD, 1);
-    if (t == 55 * GIME_TICKS_PER_CYCLE) set_level(g, GIME_HBORD, 0);
+    int on = t < (narrow ? 50 : 34) * GIME_TICKS_PER_CYCLE;
+    if (on != !!(g->level & GIME_HBORD)) set_level(g, GIME_HBORD, on);
     if (R(g, 1) & 0x20 || g->hs) timer_clock(g);
 }
 
