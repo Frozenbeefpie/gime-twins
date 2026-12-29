@@ -19,8 +19,9 @@ static int trial(int rev, int slow, const ev_t *e, int n, int K) {
     /* here HS has just fallen "lines - 1" lines before time 0 */
     for (int i = 0; i < n; i++) {
         int at = (e[i].t + e[i].k * K) * unit;
+        if (e[i].wr && e[i].addr == 0xFF91) at -= slow ? 2 : 1;     /* the times are those of E falling; $FF91 acts from E rising */
         while (now < at) { gime_tick(&g); now++; }
-        if (e[i].wr) gime_write(&g, (uint16_t)e[i].addr, (uint8_t)e[i].val);
+        if (e[i].wr) { gime_write(&g, (uint16_t)e[i].addr, (uint8_t)e[i].val); g.loading = 0; }     /* E falls now */
         else res = gime_read(&g, (uint16_t)e[i].addr, 0x1B);
     }
     return !!(res & GIME_TIMER);

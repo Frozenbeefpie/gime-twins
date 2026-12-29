@@ -1,6 +1,6 @@
 # GIME Twins: behaviour of the 1986 and 1987 chips
 
-(C) 2026 Luc Dion, CC BY 4.0 - version 0.2, December 25, 2026
+(C) 2026 Luc Dion, CC BY 4.0 - version 0.4, December 29, 2026
 
 **Confidence**
 
@@ -29,7 +29,9 @@ State: a 12-bit register (`$FF94` bits 3-0, `$FF95`), a 12-bit counter, a *stopp
 
 A 16-bit store to `$FF94` writes the high byte one CPU cycle before the low byte. Together with T3 and T7, this explains why `STD $FF94` gives N+2 on both chips.
 
-*Known miss:* on the 1986, going from the 279 ns clock to HS while the timer runs gives one sample in 180 that the model doesn't reproduce. *Not measured:* writing zero on a 1986 exactly while a reload is pending.
+**Writes and the CPU cycle (0.4).** `$FF91` bit 5 acts when E rises, half a cycle before the end of the write if the CPU is fast and one fast cycle before if it is slow. A write to `$FF94` keeps the counter loaded until E falls. On the 1986 the two together leave the one-sample hole seen when a running timer goes from the 279 ns clock to HS; the 1987 has none. The same rule fits both chips and all 754 cases (A).
+
+*Not measured:* writing zero on a 1986 exactly while a reload is pending.
 
 ## 2. Interrupts
 
@@ -40,6 +42,7 @@ Sources and bits: timer `$20`, HBORD `$10`, VBORD `$08`, serial `$04`, keyboard 
 | I1 | `$FF92` (IRQ) and `$FF93` (FIRQ) have separate enables and separate flags. | B |
 | I2 | A flag is set by the rising edge of (source level AND enable bit). | A |
 | I3 | Reading the register returns the flags and clears them. Writing it keeps flags already set. | B |
+| I10 | 1987 only: an event that arrives in the 70 ns slot where E falls at the end of a read of `$FF92` or `$FF93` is lost: it is neither returned nor kept. Only HBORD in modes with a dot in every slot can fall there. Seen 64 times out of 64 in `$FF98`/`$FF99` = `$80/$1D` and `$03/$15`, on both registers; never in `$1A`, `$1C`, `$1E`, nor on the 1986. | B |
 | I4 | IRQ and FIRQ stay requested as long as a flag is set and `$FF90` bit 5 or 4 is 1. Turning that bit off keeps the flags. | B |
 | I5 | VBORD is active outside the picture: with 192 lines at 60 Hz, from line 235 after FS to line 42 of the next frame. | A |
 | I6 | HBORD starts 95 (1986) or 94 (1987) cycles after HS falls and is active for 50 cycles, in 256/512-dot modes, 32/64 columns and CoCo 1/2 modes. In 320/640-dot modes and 40/80 columns it starts 8 cycles later and is active for 34. | A |
@@ -60,7 +63,7 @@ FS and VBORD change at the same place in the line. The model calls it position 0
 | F3 | HS falls this many cycles before position 0: 1987, 17 in every mode; 1986, 20 in 320/640-dot modes and 40/80 columns, 28 in 256/512-dot modes, 32/64 columns and CoCo 1/2 text. | A |
 | F4 | In graphics, HS comes later when the dots are wide, at any colour depth, on both chips. Subtract 0.5 cycle if a dot is 4 times as wide as in a 640-dot mode, 1.5 if it is 8 times as wide or more, or if the setting asks for more than 640 dots. | A |
 | F5 | The picture starts when the line count reaches the start line of the *current* setting. It ends at the end line of the current setting. If a line is missed, the state doesn't change. | A |
-| F6 | If 50 Hz is turned off after line 262, the frame ends at the next line *n* where *n* - 2 has all the bits of 261 set: turned off during line 280, it ends after 281 lines; during line 313, after 319. | C |
+| F6 | If 50 Hz is turned off after line 262, the frame ends at the next line *n* where *n* - 2 has all the bits of 261 set: turned off during line 280, it ends after 281 lines; during line 313, after 319. | B |
 
 | `$FF99` bits 6-5 | 60 Hz: start, end | 50 Hz: start, end |
 |---|---|---|
@@ -71,7 +74,9 @@ FS and VBORD change at the same place in the line. The model calls it position 0
 
 *About F4:* colour depth 11 counts as 16 colours. The test program reads whole cycles, so 0.5 and 1.5 show up as 1 and 2. The half cycles come from the 1986 and 1987 logic read by the [gime-die](https://github.com/brazilofmux/gime-die) project.
 
-*Not explained:* the 1987 sometimes gives 313 lines at 50 Hz. *Not measured:* F6. It was read from the 1986 die by the gime-die project; the model assumes it for the 1987 too. If the bit changes on a line that already fits the rule, the exact moment is not known.
+*Where F3, F4 and I6 come from (0.3):* the model no longer uses these numbers. A counter of 114 cycles runs along the line. HS, the start and the end of the picture are fixed counts of it, and HS and HBORD leave through two steps of the dot clock. F1 to F6, I5 and I6 follow, and so do the open borders (P9).
+
+*About F1 at 50 Hz:* 314 lines were counted on both chips in December 2026. The 313 that I sometimes reported for the 1987 was a counting error of my test program. *About F6:* it was first read from the 1986 die by the gime-die project, then seen on a real 1986 and a real 1987. If the bit changes on a line that already fits the rule, the exact moment is not known.
 
 ## 4. Screen start
 
@@ -81,7 +86,7 @@ FS and VBORD change at the same place in the line. The model calls it position 0
 | S2 | The 1986 takes it at the first picture line. The 1987 takes it when FS rises, on line 4. | A |
 | S3 | `$FF9C` is taken at the first picture line on both chips. | A |
 
-The time of the last write taken fits to the cycle in 3 cases out of 4. `$FF9C` on the 1987 is taken one cycle later than the model says.
+The time of the last write taken fits to the cycle in the 4 cases. On the 1987, `$FF9C` is taken one cycle after the border ends, which version 0.2 didn't know.
 
 ## 5. Row addresses
 
@@ -109,6 +114,22 @@ R7 is deduced from photos and leaves misses: it gives 207 of 253 rows. In the C 
 
 ROM selection and the I/O page are left to the machine around the GIME.
 
-## 7. For an FPGA
+## 7. Picture
+
+Confidence D: read from the gates by gime-die, and the picture of the model is the same as that of their simulated chips, dot by dot. What was also seen on both real chips is marked M ([gime-measurements](https://github.com/Frozenbeefpie/gime-measurements)).
+
+| # | Rule | Conf. |
+|---|---|---|
+| P1 | The line has 912 slots of 70 ns, 8 per cycle. A dot lasts 1, 2, 4 or 8 slots. | D, M |
+| P2 | Each cycle reads two bytes. 16, 32, 64 or 128 bytes per row (20 to 160 in the wide modes) use one cycle out of 8, 4, 2 or 1, or both bytes of it. | D |
+| P3 | Graphics: 1, 2 or 4 bits per dot, the first dot in the high bits. Colour depth 11 always gives palette 0. | D, M |
+| P4 | CoCo 3 text: attribute bits 5-3 are the ink (palettes 8-15), 2-0 the paper, 6 underline, 7 blink. Without attributes, palette 1 on 0. Lines 8 and up of a row are empty. | D, M |
+| P5 | The border is `$FF9A`, or in CoCo 1/2 modes the colour given by `$FF22`. | D, M |
+| P6 | CoCo 1/2 modes: the SAM bits give the row length and height, `$FF22` the colours. | D, M |
+| P7 | `$FF9F` bits 6-0 are loaded in the column counter at each picture start. With bit 7 the rows step by 256. | D, M |
+| P8 | Outside the picture, blanking makes the border black. The 1987 also blanks the picture; the 1986 doesn't. | D |
+| P9 | The picture ends on one count only, which depends on the width. If the width changes so that this count is missed, the picture goes on and there is no new start on the next line. The 1986 counts its lines on that start, so its frame gets one line longer and the row repeats; the 1987 doesn't, and its frame keeps 263 lines. | D, M |
+
+## 8. For an FPGA
 
 These rules describe what a program or the screen can see. A chip that plugs into the GIME's socket also needs what they don't cover: the phases of E and Q (above all when the speed changes), RAS and CAS, the multiplexed addresses, refresh, data bus delays, and the RGB output levels. None of that is measured here.

@@ -24,7 +24,6 @@ The goal is one model of the GIME that emulator and FPGA authors can share, with
 | 1987: 313 lines at 50 Hz, now and then | runs on other 1987 machines |
 | 1986: one timer sample after the 279 ns clock is turned off | the gates of the clock switch |
 | HBORD position in 40- and 80-column modes | a measurement |
-| Screen start on the 1987: one cycle on `$FF9C` | the gates |
 | E, Q, RAS, CAS, bus and RGB timing | logic analyser or oscilloscope traces |
 | Behaviour with a 6309 and with more than 512K | runs on such machines |
-| Pixels, CoCo 1/2 modes, speed switch | code, from the rules in gime-measurements |
+| Composite video | code, from the rules in gime-measurements |

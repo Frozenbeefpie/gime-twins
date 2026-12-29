@@ -21,7 +21,7 @@ The times were counted from the instructions of the test program. Two cases of r
 
 ## Not measured
 
-The last line printed by `test_video` checks rule F6 (50 Hz turned off late in a frame) against the logic read from the 1986 die, not against a real machine. It is not counted in the results.
+The last line printed by `test_video` checks rule F6 (50 Hz turned off late in a frame) against the logic read from the 1986 die. Real machines of both years agree with it, but their reports are not converted to a test yet. It is not counted in the results.
 
 ## What was adjusted
 
