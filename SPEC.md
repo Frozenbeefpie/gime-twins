@@ -1,11 +1,13 @@
 # GIME Twins: behaviour of the 1986 and 1987 chips
 
-(C) 2026 Luc Dion, CC BY 4.0 - version 0.4, December 29, 2026
+(C) 2026 Luc Dion, CC BY 4.0 - version 0.4.1, January 1, 2027
 
 **Confidence**
 
-- **A**: tested cycle by cycle or line by line on real 1986 and 1987 chips, and replayed by the tests of this repository.
+- **A**: tested cycle by cycle or line by line on one real 1986 and one real 1987, and replayed by the tests of this repository.
 - **B**: measured on both chips, but coarser, on fewer cases, or not replayed here.
+
+Unless a rule says otherwise, "both chips" means these two machines. A second machine of each year was used only for I10 and for a few timer cases, whose results are not all described here yet.
 - **C**: deduced or taken from common documentation. Please check it.
 
 **Units.** A fast CPU cycle (1.79 MHz) is 559 ns, a slow one is 1118 ns. A line is 114 fast cycles. "Clock" in section 1 means one count of the timer. At the same instant, chip events come before CPU accesses.
@@ -42,7 +44,7 @@ Sources and bits: timer `$20`, HBORD `$10`, VBORD `$08`, serial `$04`, keyboard 
 | I1 | `$FF92` (IRQ) and `$FF93` (FIRQ) have separate enables and separate flags. | B |
 | I2 | A flag is set by the rising edge of (source level AND enable bit). | A |
 | I3 | Reading the register returns the flags and clears them. Writing it keeps flags already set. | B |
-| I10 | 1987 only: an event that arrives in the 70 ns slot where E falls at the end of a read of `$FF92` or `$FF93` is lost: it is neither returned nor kept. Only HBORD in modes with a dot in every slot can fall there. Seen 64 times out of 64 in `$FF98`/`$FF99` = `$80/$1D` and `$03/$15`, on both registers; never in `$1A`, `$1C`, `$1E`, nor on the 1986. | B |
+| I10 | 1987: an event that arrives in the 70 ns slot where E falls at the end of a read of `$FF92` or `$FF93` is lost: it is neither returned nor kept. Only HBORD in modes with a dot in every slot can fall there. Seen 64 times out of 64 in `$FF98`/`$FF99` = `$80/$1D` and `$03/$15`, on both registers, on two machines; never in `$1A`, `$1C`, `$1E`. 1986: the same loss exists on `$FF92`, but it depends on the machine and the moment: 64 times out of 64 on one machine, 0 to 35 on another. Never seen on `$FF93`. The gates explain it: after the read, a short pulse clears the flag, and on the 1986 it lasts less than 70 ns. Only the 1987 case is modelled. | B |
 | I4 | IRQ and FIRQ stay requested as long as a flag is set and `$FF90` bit 5 or 4 is 1. Turning that bit off keeps the flags. | B |
 | I5 | VBORD is active outside the picture: with 192 lines at 60 Hz, from line 235 after FS to line 42 of the next frame. | A |
 | I6 | HBORD starts 95 (1986) or 94 (1987) cycles after HS falls and is active for 50 cycles, in 256/512-dot modes, 32/64 columns and CoCo 1/2 modes. In 320/640-dot modes and 40/80 columns it starts 8 cycles later and is active for 34. | A |
